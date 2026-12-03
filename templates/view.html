@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ folder.name }} — goProvide</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: rgba(24, 24, 27, 0.8);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #6366f1;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 32px 20px; }
+
+    /* Locked Box */
+    .lock-box {
+      max-width: 420px; margin: 80px auto; background: var(--card);
+      border: 1px solid var(--border); border-radius: 20px; padding: 34px; text-align: center;
+    }
+    .lock-box h2 { margin: 12px 0 6px; }
+    .lock-box p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    input[type="password"] {
+      width: 100%; background: #09090b; border: 1px solid var(--border);
+      color: var(--text); padding: 13px; border-radius: 10px; text-align: center; margin-bottom: 12px;
+    }
+    .btn {
+      background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border: none;
+      padding: 12px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .err { color: #f87171; font-size: 13px; margin-bottom: 12px; }
+
+    /* Inside Unlocked Folder */
+    .container { max-width: 1040px; margin: 0 auto; }
+    .folder-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      background: var(--card); border: 1px solid var(--border); padding: 18px 24px; border-radius: 16px; margin-bottom: 24px;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .sec-btn {
+      background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .card img, .card video { width: 100%; height: 240px; object-fit: cover; display: block; background: #000; }
+    .card-foot { padding: 10px 14px; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .empty { text-align: center; padding: 60px 20px; color: var(--muted); border: 1px dashed var(--border); border-radius: 16px; }
+  </style>
+</head>
+<body>
+
+  {% if not unlocked %}
+    <div class="lock-box">
+      <div style="font-size:34px;">📁🔒</div>
+      <h2>{{ folder.name }}</h2>
+      <p>This private folder is locked. Enter the secret key to open it.</p>
+      {% if error %}<div class="err">{{ error }}</div>{% endif %}
+      <form method="POST">
+        <input type="password" name="access_key" placeholder="Enter Folder Key" autofocus required>
+        <button type="submit" class="btn" style="width:100%;">Unlock Folder</button>
+      </form>
+      <div style="margin-top:16px;"><a href="/" style="color:var(--muted); font-size:13px; text-decoration:none;">← Back to All Folders</a></div>
+    </div>
+
+  {% else %}
+    <div class="container">
+      <div class="folder-header">
+        <div>
+          <div style="font-size:12px; color:#34d399; font-weight:600;">🔓 UNLOCKED PRIVATE FOLDER</div>
+          <h2 style="margin-top:2px;">📁 {{ folder.name }}</h2>
+        </div>
+
+        <div class="toolbar">
+          <!-- Add more photos/videos directly inside this folder -->
+          <form method="POST" enctype="multipart/form-data" id="addForm" style="margin:0;">
+            <input type="hidden" name="access_key" value="{{ key }}">
+            <input type="hidden" name="action" value="add_files">
+            <input type="file" name="media" id="moreMedia" accept="image/*,video/*" multiple hidden onchange="document.getElementById('addForm').submit()">
+            <button type="button" class="btn" onclick="document.getElementById('moreMedia').click()">+ Add Photos / Videos</button>
+          </form>
+
+          <button class="sec-btn" onclick="copyShareLink(this)">🔗 Share Folder Link</button>
+          <a href="/f/{{ folder.id }}" class="sec-btn" style="color:#f87171;">🔒 Lock</a>
+          <a href="/" class="sec-btn">All Folders</a>
+        </div>
+      </div>
+
+      {% if files %}
+        <div class="grid">
+          {% for f in files %}
+            <div class="card">
+              {% if f.mimetype.startswith('video/') %}
+                <video controls src="/media/{{ f.id }}?key={{ key }}"></video>
+              {% else %}
+                <img src="/media/{{ f.id }}?key={{ key }}" alt="{{ f.filename }}">
+              {% endif %}
+              <div class="card-foot">
+                <span>{{ f.filename }}</span>
+                <a href="/media/{{ f.id }}?key={{ key }}" download="{{ f.filename }}" style="color:#818cf8; text-decoration:none;">Download</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">
+          <p>This folder is empty. Click <strong>"+ Add Photos / Videos"</strong> above to store private media here.</p>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <script>
+    function copyShareLink(btn) {
+      navigator.clipboard.writeText(window.location.href);
+      btn.textContent = "✓ Link Copied!";
+      setTimeout(() => btn.textContent = "🔗 Share Folder Link", 1500);
+    }
+  </script>
+</body>
+</html>

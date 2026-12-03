@@ -1,0 +1,28 @@
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# SQLite database
+goprovide.db
+*.sqlite3
+
+# Uploaded encrypted files
+uploads/*
+!uploads/.gitkeep
+
+# IDE files
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db

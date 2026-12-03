@@ -1,0 +1,5 @@
+flask
+cryptography
+supabase
+python-dotenv
+gunicorn
